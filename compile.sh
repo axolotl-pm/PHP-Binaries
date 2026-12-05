@@ -25,6 +25,7 @@ LIBZIP_VERSION="1.11.4"
 SQLITE3_VERSION="3510100" #3.51.1
 LIBDEFLATE_VERSION="c8c56a20f8f621e6a966b716b31f1dedab6a41e3" #1.25 - see above note about "v" prefixes
 LIBDATACHANNEL_VERSION="443f6934d9007eb7076ab7825ba330f355fcbead" #v0.24.5 - see above note about "v" prefixes
+LIBZSTD_VER="1.6.0"
 
 EXT_PMMPTHREAD_VERSION="6.3.1"
 EXT_YAML_VERSION="a7a3b8680b8fbf0895fd63371a0ffc1305b1a5b8"
@@ -40,6 +41,7 @@ EXT_XXHASH_VERSION="0.2.1"
 EXT_ARRAYDEBUG_VERSION="0.2.2"
 EXT_ENCODING_VERSION="1.0.1"
 EXT_WEBRTC_VERSION="0.3.1"
+EXT_ZSTD_VERSION="0.19.1"
 
 EXT_IGBINARY_VERSION_PHP85="3.2.17RC1"
 EXT_IGBINARY_VERSION_PHP86="2b1f5d62e3037b07c2a46499ac32091cdb41fb40"
@@ -1133,6 +1135,43 @@ function build_libdatachannel {
 	write_done
 }
 
+function build_libzstd {
+	write_library libzstd "$LIBZSTD_VER"
+	local libzstd_dir="./libzstd-$LIBZSTD_VER"
+
+	if [ "$DO_STATIC" == "yes" ]; then
+		local CMAKE_LIBZSTD_EXTRA_FLAGS="-DZSTD_BUILD_STATIC=ON -DZSTD_BUILD_SHARED=OFF"
+	else
+		local CMAKE_LIBZSTD_EXTRA_FLAGS="-DZSTD_BUILD_STATIC=OFF -DZSTD_BUILD_SHARED=ON"
+	fi
+
+	if cant_use_cache "$libzstd_dir"; then
+		rm -rf "$libzstd_dir"
+		write_download
+		mkdir "$libzstd_dir"
+		download_github_src "meta/zstd" "v$LIBZSTD_VER" "libzstd" | tar -zx --strip-components=1 -C "$libzstd_dir" >> "$DIR/install.log" 2>&1
+		cd "$libzstd_dir"
+		write_configure
+		cmake -S build/cmake -B cmake-build \
+			-DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" \
+			-DCMAKE_PREFIX_PATH="$INSTALL_DIR" \
+			-DCMAKE_INSTALL_LIBDIR=lib \
+			$CMAKE_GLOBAL_EXTRA_FLAGS \
+			-DZSTD_BUILD_PROGRAMS=OFF \
+			-DZSTD_BUILD_TESTS=OFF \
+			$CMAKE_LIBZSTD_EXTRA_FLAGS >> "$DIR/install.log" 2>&1
+		write_compile
+		make -C cmake-build -j $THREADS >> "$DIR/install.log" 2>&1 && mark_cache
+	else
+		write_caching
+		cd "$libzstd_dir"
+	fi
+	write_install
+	make -C cmake-build install >> "$DIR/install.log" 2>&1
+	cd ..
+	write_done
+}
+
 cd "$LIB_BUILD_DIR"
 
 build_zlib
@@ -1156,6 +1195,7 @@ build_libzip
 build_sqlite3
 build_libdeflate
 build_libdatachannel
+build_libzstd
 
 # PECL libraries
 
@@ -1221,6 +1261,8 @@ get_github_extension "arraydebug" "$EXT_ARRAYDEBUG_VERSION" "axolotl-pm" "ext-ar
 get_github_extension "encoding" "$EXT_ENCODING_VERSION" "axolotl-pm" "ext-encoding"
 
 get_github_extension "webrtc" "$EXT_WEBRTC_VERSION" "axolotl-pm" "ext-webrtc"
+
+get_github_extension "zstd" "$EXT_ZSTD_VERSION" "kjdev" "php-ext-zstd"
 
 cafile=""
 if [[ "$COMPILE_TARGET" == "mac"* ]]; then
@@ -1392,6 +1434,8 @@ $HAVE_MYSQLI \
 --enable-encoding \
 --enable-webrtc \
 --with-libdatachannel="$INSTALL_DIR" \
+--enable-zstd \
+--with-libzstd \
 $HAVE_VALGRIND \
 $CONFIGURE_FLAGS >> "$DIR/install.log" 2>&1
 write_compile

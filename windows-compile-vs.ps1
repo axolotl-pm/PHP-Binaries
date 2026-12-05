@@ -16,6 +16,7 @@ $PTHREAD_W32_VER="3.0.0"
 $LEVELDB_MCPE_VER="1c7564468b41610da4f498430e795ca4de0931ff" #release not tagged
 $LIBDEFLATE_VER="96836d7d9d10e3e0d53e6edb54eb908514e336c4" #1.24 - see above note about "v" prefixes
 $LIBDATACHANNEL_VER="443f6934d9007eb7076ab7825ba330f355fcbead" #v0.24.5 - see above note about "v" prefixes
+$LIBZSTD_VER="1.6.0"
 
 $PHP_PMMPTHREAD_VER="6.3.1"
 $PHP_YAML_VER="a7a3b8680b8fbf0895fd63371a0ffc1305b1a5b8"
@@ -31,6 +32,7 @@ $PHP_XDEBUG_VER="3.5.0"
 $PHP_ARRAYDEBUG_VER="0.2.2"
 $PHP_ENCODING_VER="1.0.1"
 $PHP_WEBRTC_VER="0.3.1"
+$PHP_ZSTD_VER="0.19.1"
 
 $PHP_IGBINARY_VER_PHP85="3.2.17RC1"
 $PHP_IGBINARY_VER_PHP86="2b1f5d62e3037b07c2a46499ac32091cdb41fb40"
@@ -492,6 +494,33 @@ function build-libdatachannel {
     Pop-Location
 }
 
+function build-libzstd {
+    write-library "libzstd" $LIBZSTD_VER
+    write-download
+    $file = download-file "https://github.com/meta/zstd/archive/v$LIBZSTD_VER.zip" "libzstd"
+    write-extracting
+    unzip-file $file $pwd
+    Move-Item zstd-* libzstd >> $log_file 2>&1
+    Push-Location libzstd\build\cmake
+
+    write-configure
+    sdk-command "cmake -G `"$CMAKE_TARGET`" -A `"$ARCH`" $CMAKE_TOOLSET_FLAG^`
+        -DCMAKE_PREFIX_PATH=`"$DEPS_DIR`"^`
+        -DCMAKE_INSTALL_PREFIX=`"$DEPS_DIR`"^`
+        -DZSTD_BUILD_PROGRAMS=OFF^`
+        -DZSTD_BUILD_TESTS=OFF^`
+        -DZSTD_BUILD_SHARED=ON^`
+        -DZSTD_BUILD_STATIC=OFF^`
+        `"$pwd`" || exit 1"
+    write-compile
+    sdk-command "msbuild ALL_BUILD.vcxproj /p:Configuration=$MSBUILD_CONFIGURATION /m || exit 1"
+    write-install
+    sdk-command "msbuild INSTALL.vcxproj /p:Configuration=$MSBUILD_CONFIGURATION /m || exit 1"
+    Copy-Item "lib\$MSBUILD_CONFIGURATION\zstd.pdb" "$DEPS_DIR\bin" >> $log_file 2>&1
+    write-done
+    Pop-Location
+}
+
 function download-php {
     write-library "PHP" $PHP_VER
     write-download
@@ -534,6 +563,7 @@ function download-php-extensions {
     get-github-extension "arraydebug"            $PHP_ARRAYDEBUG_VER            "axolotl-pm" "ext-arraydebug"
     get-github-extension "encoding"              $PHP_ENCODING_VER              "axolotl-pm" "ext-encoding"
     get-github-extension "webrtc"                $PHP_WEBRTC_VER                "axolotl-pm" "ext-webrtc"
+    get-github-extension "zstd"                  $PHP_ZSTD_VER                  "kjdev"      "php-ext-zstd"
 
     write-library "php-ext crypto" $PHP_CRYPTO_VER
     write-download
@@ -569,6 +599,7 @@ build-leveldb
 build-libdeflate
 
 build-libdatachannel
+build-libzstd
 
 cd $BASE_PATH >> $log_file 2>&1
 
@@ -616,6 +647,7 @@ sdk-command "configure^`
     --enable-xxhash^`
     --enable-zip^`
     --enable-zlib^`
+    --enable-zstd=shared^`
     --with-bz2=shared^`
     --with-crypto=shared^`
     --with-curl^`
@@ -689,6 +721,7 @@ append-file-utf8 "extension=php_crypto.dll" $php_ini
 append-file-utf8 "extension=php_libdeflate.dll" $php_ini
 append-file-utf8 "extension=php_encoding.dll" $php_ini
 append-file-utf8 "extension=php_webrtc.dll" $php_ini
+append-file-utf8 "extension=php_zstd.dll" $php_ini
 append-file-utf8 "igbinary.compact_strings=0" $php_ini
 if ($PHP_VERSION_ID -lt 80500) {
     append-file-utf8 "zend_extension=php_opcache.dll" $php_ini

@@ -41,7 +41,7 @@ EXT_XXHASH_VERSION="0.2.1"
 EXT_ARRAYDEBUG_VERSION="0.2.2"
 EXT_ENCODING_VERSION="1.0.1"
 EXT_WEBRTC_VERSION="0.3.1"
-EXT_ZSTD_VERSION="0.19.1"
+EXT_ZSTD_VERSION="bf3b56f503bc140dc0a93207f8b689635341867d" #axolotl-patches branch
 
 EXT_IGBINARY_VERSION_PHP85="3.2.17RC1"
 EXT_IGBINARY_VERSION_PHP86="2b1f5d62e3037b07c2a46499ac32091cdb41fb40"
@@ -1262,7 +1262,7 @@ get_github_extension "encoding" "$EXT_ENCODING_VERSION" "axolotl-pm" "ext-encodi
 
 get_github_extension "webrtc" "$EXT_WEBRTC_VERSION" "axolotl-pm" "ext-webrtc"
 
-get_github_extension "zstd" "$EXT_ZSTD_VERSION" "kjdev" "php-ext-zstd"
+get_github_extension "zstd" "$EXT_ZSTD_VERSION" "alvin0319" "php-ext-zstd"
 
 cafile=""
 if [[ "$COMPILE_TARGET" == "mac"* ]]; then

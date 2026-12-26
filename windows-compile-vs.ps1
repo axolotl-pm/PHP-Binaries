@@ -233,7 +233,7 @@ if ($PHP_VERSION_ID -ge 80600) {
     $PHP_XDEBUG_VER=$PHP_XDEBUG_VER_PHP86
 }
 $PHP_JIT_ENABLE_ARG="no"
-if ($PHP_VERSION_ID -ge 80400 -or $env:PHP_JIT_SUPPORT -eq 1) {
+if ($env:PHP_JIT_SUPPORT -ne 0 -and $PHP_VERSION_ID -ge 80400 -or $env:PHP_JIT_SUPPORT -eq 1) {
     $PHP_JIT_ENABLE_ARG="yes"
 }
 
